@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Newton-Raphson | Metode Numerik</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-grid"></div>
+
+    <div class="app-wrapper">
+        <div class="top-dashboard glass">
+            <div class="stat-card">
+                <span class="stat-label">Estimasi Akar (xᵣ₁)</span>
+                <span class="stat-value" id="rootValue">-</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-card">
+                <span class="stat-label">Residu f(x)</span>
+                <span class="stat-value" id="residueValue">-</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-card">
+                <span class="stat-label">Total Iterasi</span>
+                <span class="stat-value" id="iterValue">0</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-card">
+                <span class="stat-label">Kondisi</span>
+                <span class="stat-value status" id="statusValue">Menunggu Input</span>
+            </div>
+        </div>
+
+        <header class="main-header">
+            <div class="header-left">
+                <div class="logo-badge"><i class="fa-solid fa-bolt"></i></div>
+                <div>
+                    <h1>Newton-Raphson Engine</h1>
+                    <p class="header-sub">Metode Terbuka untuk Persamaan Nirlanjar (Non-Linier)</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn-ghost" onclick="resetForm()"><i class="fa-solid fa-rotate-right"></i> Reset</button>
+            </div>
+        </header>
+
+        <div class="tab-nav glass">
+            <button class="tab-btn active" data-tab="kalkulator"><i class="fa-solid fa-calculator"></i> Kalkulator</button>
+            <button class="tab-btn" data-tab="teori"><i class="fa-solid fa-book"></i> Teori & Rumus</button>
+            <button class="tab-btn" data-tab="algoritma"><i class="fa-solid fa-list-ol"></i> Algoritma</button>
+        </div>
+
+        <div class="tab-content active" id="tab-kalkulator">
+            <div class="main-grid">
+                <aside class="sidebar">
+                    <div class="panel glass">
+                        <div class="panel-header">
+                            <h2><i class="fa-solid fa-gear"></i> Parameter Input</h2>
+                            <span class="badge-outline">Presisi Tinggi</span>
+                        </div>
+                        <div class="panel-body">
+                            <div class="input-group">
+                                <label>Fungsi f(x)</label>
+                                <input type="text" id="function" value="x^3 - 2*x - 5" placeholder="Contoh: x^3 - 2*x - 5">
+                                <span class="helper-text">Gunakan: +, -, *, /, ^, sin(), cos(), exp(), log(), sqrt()</span>
+                            </div>
+                            <div class="input-group">
+                                <label>Turunan f'(x)</label>
+                                <input type="text" id="derivative" value="3*x^2 - 2" placeholder="Contoh: 3*x^2 - 2">
+                                <span class="helper-text">Turunan pertama analitik dari f(x)</span>
+                            </div>
+                            
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label>Tebakan Awal (x₀)</label>
+                                    <input type="number" id="initial" value="2" step="0.1">
+                                </div>
+                                <div class="input-group">
+                                    <label>Toleransi (ε)</label>
+                                    <input type="number" id="tolerance" value="0.0001" step="0.0001">
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label>Iterasi Maksimum</label>
+                                <input type="number" id="maxIter" value="20" min="1">
+                            </div>
+
+                            <button class="btn-glow" onclick="calculateNewton()">
+                                <span><i class="fa-solid fa-rocket"></i> Mulai Komputasi</span>
+                            </button>
+
+                            <div class="info-pill">
+                                <i class="fa-solid fa-circle-info"></i>
+                                <p>Newton-Raphson mengharuskan f'(x) ≠ 0. Jika f'(x) = 0, metode gagal (garis singgung horizontal).</p>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <main class="content-area">
+                    <!-- Graph Section -->
+                    <section class="panel glass">
+                        <div class="panel-header flex-between">
+                            <h2><i class="fa-solid fa-chart-line"></i> Visualisasi Fungsi & Garis Singgung</h2>
+                            <div class="graph-controls">
+                                <button class="btn-small" onclick="visualizeFunction()"><i class="fa-solid fa-eye"></i> Plot Ulang</button>
+                                <button class="btn-small" onclick="resetZoom()"><i class="fa-solid fa-crosshairs"></i> Reset Zoom</button>
+                            </div>
+                        </div>
+                        <div class="canvas-box">
+                            <canvas id="functionCanvas"></canvas>
+                            <div class="canvas-overlay" id="canvasOverlay">
+                                <span><i class="fa-solid fa-computer-mouse"></i> Klik & Seret untuk menggeser | <i class="fa-solid fa-magnifying-glass"></i> Scroll untuk zoom</span>
+                            </div>
+                        </div>
+                        <div class="legend-bar">
+                            <div class="legend-item"><span class="dot cyan"></span> Grafik f(x)</div>
+                            <div class="legend-item"><span class="dot violet"></span> Garis Singgung (Tangent)</div>
+                            <div class="legend-item"><span class="dot green"></span> Titik Akar (xᵣ₊₁)</div>
+                        </div>
+                    </section>
+
+                    <section class="panel glass">
+                        <div class="panel-header flex-between">
+                            <div>
+                                <h2><i class="fa-solid fa-table"></i> Tabel Iterasi Newton-Raphson</h2>
+                                <p class="section-desc">Pelacakan nilai x, f(xᵣ), f'(xᵣ), xᵣ₊₁, dan error secara detail.</p>
+                            </div>
+                            <span class="badge-outline">Real-time</span>
+                        </div>
+                        <div class="table-box" id="tableContainer">
+                            <div class="empty-state">
+                                <i class="fa-regular fa-chart-bar empty-icon"></i>
+                                <p>Belum ada komputasi. Masukkan parameter di samping lalu klik <strong>Mulai Komputasi</strong>.</p>
+                            </div>
+                        </div>
+                    </section>
+                </main>
+            </div>
+        </div>
+
+        <div class="tab-content" id="tab-teori">
+            <div class="theory-container glass">
+                <h2><i class="fa-solid fa-book-open"></i> Penurunan Rumus Newton-Raphson</h2>
+                <div class="theory-grid">
+                    <div class="theory-card">
+                        <h3>1. Penurunan Secara Geometris</h3>
+                        <p>Metode ini menggunakan garis singgung (tangent) pada kurva di titik tebakan awal $x_r$. Persamaan garis singgung adalah:</p>
+                        <div class="math-block">y - f(x_r) = f'(x_r)(x - x_r)</div>
+                        <p>Akar persamaan ditemukan saat $y = 0$, sehingga:</p>
+                        <div class="math-block">0 - f(x_r) = f'(x_r)(x_{r+1} - x_r)</div>
+                        <p>Diperoleh formula iterasi:</p>
+                        <div class="math-block highlight">x_{r+1} = x_r - \frac{f(x_r)}{f'(x_r)}</div>
+                    </div>
+                    <div class="theory-card">
+                        <h3>2. Penurunan dengan Deret Taylor</h3>
+                        <p>Fungsi $f(x)$ diuraikan menggunakan Deret Taylor di sekitar $x_r$:</p>
+                        <div class="math-block">f(x_{r+1}) = f(x_r) + f'(x_r)(x_{r+1} - x_r) + \frac{f''(x_r)}{2!}(x_{r+1} - x_r)^2 + ...</div>
+                        <p>Jika $x_{r+1}$ adalah akar, maka $f(x_{r+1}) = 0$. Mengabaikan suku orde tinggi (karena $(x_{r+1} - x_r)$ sangat kecil):</p>
+                        <div class="math-block">0 \approx f(x_r) + f'(x_r)(x_{r+1} - x_r)</div>
+                        <p>Yang akan menghasilkan rumus yang sama persis.</p>
+                    </div>
+                    <div class="theory-card full-width">
+                        <h3>3. Kondisi Berhenti (Stopping Criteria)</h3>
+                        <p>Iterasi dihentikan ketika salah satu kondisi berikut terpenuhi:</p>
+                        <ul class="theory-list">
+                            <li><strong>Error Absolut:</strong> $|x_{r+1} - x_r| < \epsilon$</li>
+                            <li><strong>Error Relatif:</strong> $\left| \frac{x_{r+1} - x_r}{x_{r+1}} \right| \times 100\% < \epsilon_s$</li>
+                            <li><strong>Residu Fungsi:</strong> $|f(x_{r+1})| < \epsilon$</li>
+                            <li><strong>Iterasi Maksimum:</strong> Tercapai batas iterasi yang ditentukan.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="tab-algoritma">
+            <div class="algo-container glass">
+                <h2><i class="fa-solid fa-sitemap"></i> Algoritma Newton-Raphson</h2>
+                <ol class="algo-steps-large">
+                    <li>
+                        <span class="step-num">01</span>
+                        <div class="step-content">
+                            <h4>Definisikan Fungsi</h4>
+                            <p>Tentukan fungsi $f(x)$ yang akan dicari akarnya dan hitung turunan pertamanya $f'(x)$ secara analitik.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-num">02</span>
+                        <div class="step-content">
+                            <h4>Inisialisasi Parameter</h4>
+                            <p>Pilih tebakan awal $x_0$, tentukan toleransi error $\epsilon$, dan batas maksimum iterasi.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-num">03</span>
+                        <div class="step-content">
+                            <h4>Evaluasi Fungsi & Turunan</h4>
+                            <p>Hitung nilai $f(x_r)$ dan $f'(x_r)$ pada tebakan saat ini. Jika $f'(x_r) = 0$, hentikan (gagal).</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-num">04</span>
+                        <div class="step-content">
+                            <h4>Hitung Tebakan Baru</h4>
+                            <p>Gunakan rumus: $x_{r+1} = x_r - \frac{f(x_r)}{f'(x_r)}$</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-num">05</span>
+                        <div class="step-content">
+                            <h4>Cek Konvergensi</h4>
+                            <p>Hitung error. Jika error $< \epsilon$, maka $x_{r+1}$ adalah akar. Jika tidak, set $x_r = x_{r+1}$ dan ulangi dari langkah 3.</p>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>© 2026 Metode Numerik - Institut Teknologi PLN | Kelompok 8_Newton Raphson</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
